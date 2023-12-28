@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="Flex" version="4">
+  <component name="FlexBuildConfigurationManager" active="Seer2AndroidApp">
+    <configurations>
+      <configuration name="Seer2AndroidApp" target-platform="Mobile" pure-as="true" main-class="Launcher" output-file="Launcher.swf" output-folder="$MODULE_DIR$/out/idea">
+        <dependencies>
+          <entries>
+            <entry library-id="636dbc25-9614-490d-8e3b-1522d81da65a"><dependency linkage="Merged" /></entry>
+            <entry library-id="79cc655f-bd4e-4a42-8d10-0895fc447561"><dependency linkage="Merged" /></entry>
+          </entries>
+          <sdk name="AIRSDK_51.3.4.2" />
+        </dependencies>
+        <compiler-options>
+          <option name="additionalOptions" value="-source-path+=out/work" />
+        </compiler-options>
+        <packaging-air-desktop />
+        <packaging-android use-generated-descriptor="false" custom-descriptor-path="$MODULE_DIR$/application.xml" package-file-name="Seer2AndroidApp" />
+        <packaging-ios />
+      </configuration>
+    </configurations>
+    <compiler-options />
+  </component>
+  <component name="NewModuleRootManager" inherit-compiler-output="true">
+    <exclude-output />
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/login/src" isTestSource="false" />
+      <excludeFolder url="file://$MODULE_DIR$/out" />
+    </content>
+    <orderEntry type="jdk" jdkName="AIRSDK_51.3.4.2" jdkType="Flex SDK Type (new)" />
+    <orderEntry type="sourceFolder" forTests="false" />
+    <orderEntry type="module-library">
+      <library type="flex">
+        <properties id="636dbc25-9614-490d-8e3b-1522d81da65a" />
+        <CLASSES><root url="jar://$MODULE_DIR$/lib/as3corelib.swc!/" /></CLASSES>
+        <JAVADOC /><SOURCES />
+      </library>
+    </orderEntry>
+    <orderEntry type="module-library">
+      <library type="flex">
+        <properties id="79cc655f-bd4e-4a42-8d10-0895fc447561" />
+        <CLASSES><root url="jar://$MODULE_DIR$/lib/greensock-taomee.swc!/" /></CLASSES>
+        <JAVADOC /><SOURCES />
+      </library>
+    </orderEntry>
+  </component>
+</module>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application xmlns="http://ns.adobe.com/air/application/51.3">
+  <id>com.seer2.origin</id>
+  <filename>Seer2Origin</filename>
+  <name>约瑟传说</name>
+  <versionNumber>1.0.0</versionNumber>
+  <initialWindow>
+    <content>Launcher.swf</content>
+    <visible>true</visible>
+    <aspectRatio>landscape</aspectRatio>
+    <autoOrients>true</autoOrients>
+    <fullScreen>true</fullScreen>
+    <renderMode>cpu</renderMode>
+  </initialWindow>
+  <supportedProfiles>mobileDevice</supportedProfiles>
+  <icon><image512x512>MainIcon.png</image512x512></icon>
+  <android>
+    <manifestAdditions><![CDATA[
+      <manifest android:installLocation="auto">
+        <uses-permission android:name="android.permission.INTERNET"/>
+        <application android:name="com.seer2.origin.Seer2Application" android:usesCleartextTraffic="true" android:hardwareAccelerated="true">
+          <activity android:name="com.seer2.origin.RestartActivity" android:process=":restart" android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        </application>
+      </manifest>
+    ]]></manifestAdditions>
+  </android>
+  <extensions>
+    <extensionID>com.seer2.origin.native</extensionID>
+  </extensions>
+</application>

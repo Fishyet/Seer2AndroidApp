@@ -1,0 +1,10 @@
+/out/
+/signing/
+/toolchain.local.psd1
+/signing.local.psd1
+*.p12
+*.keystore
+*.jks
+/.idea/workspace.xml
+/.idea/tasks.xml
+/.idea/shelf/
