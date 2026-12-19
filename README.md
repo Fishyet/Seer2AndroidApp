@@ -10,8 +10,15 @@
 ## 在 IntelliJ IDEA 中构建
 
 1. 用 IntelliJ IDEA 打开本目录。ActionScript 编辑使用 **Flash/Flex** 插件，项目关联 `AIRSDK_51.3.4.2`。
-2. 在运行配置下拉列表选择 **Build Android APK**，点 ▶。该配置使用 **Shell Script** 插件调用 `build.ps1`，依次构建原生扩展、两份 SWF 和正式签名 ARM64 APK。
-3. 成品在 **`out/Seer2AndroidApp.apk`**。`out/` 中的文件均可重新生成。
+2. 在运行配置下拉列表选择 **Build Android APK**，点 ▶。同一份 Android 原生扩展和两份 SWF 只编译一次，再分别用 CPU、GPU 渲染模式打包。
+3. 在 `out/` 中选择一个正式签名的 ARM64 安装包：
+
+| 安装包 | 用途 |
+| --- | --- |
+| `Seer2AndroidApp.apk` | **CPU 版**，优先保证原版滤镜和画面效果，默认建议 |
+| `Seer2AndroidApp-GPU.apk` | **GPU 版**，供 CPU 版卡顿的设备选择，部分特效的颜色和明暗可能不同 |
+
+CPU 版沿用包名 `air.com.seer2.origin`；GPU 版使用 `air.com.seer2.origin.gpu`，桌面名称为「约瑟传说 GPU」。两版可以同时安装，登录记录、设置和缓存分别保存。
 
 命令行构建入口：
 
@@ -27,6 +34,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ## GitHub Actions 自动发布
 
 工作流定义在 `.github/workflows/release-apk.yml`，推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）或在 Actions 页面手动触发即可自动完成编译、正式签名、APK 校验和 GitHub Release 发布。
+
+每次发版会上传 `Seer2-v版本-arm64-cpu.apk`、`Seer2-v版本-arm64-gpu.apk` 和各自的 SHA-256 校验文件。
 
 在仓库 **Settings → Secrets and variables → Actions** 中配置以下 Secrets：
 

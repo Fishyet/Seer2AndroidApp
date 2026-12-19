@@ -1,5 +1,5 @@
 # .github/workflows/release-apk.yml
-name: Build & Release Android APK
+name: Build & Release Android APKs
 
 on:
   push:
@@ -153,45 +153,40 @@ jobs:
           "@
           [IO.File]::WriteAllText((Join-Path $PWD 'signing.local.psd1'), $signing + "`n", [Text.UTF8Encoding]::new($false))
 
-      - name: Build ARM64 APK
+      - name: Build CPU and GPU ARM64 APKs
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
-      - name: Verify APK & generate checksum
-        id: verify
+      - name: Verify APKs and generate checksums
         shell: pwsh
         env:
           VER: ${{ steps.prep.outputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $srcApk = Join-Path $PWD 'out\Seer2AndroidApp.apk'
-          $releaseName = "Seer2-v$($env:VER)-arm64.apk"
-          $releaseApk = Join-Path $PWD "out\$releaseName"
-          Copy-Item -LiteralPath $srcApk -Destination $releaseApk -Force
-
           $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
           $apksigner = Get-ChildItem "$androidSdk\build-tools" -Recurse -Filter 'apksigner.bat' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-          if ($apksigner) {
+          if (-not $apksigner) { throw 'apksigner.bat not found in Android build-tools.' }
+          $apks = [ordered]@{ cpu = 'Seer2AndroidApp.apk'; gpu = 'Seer2AndroidApp-GPU.apk' }
+          foreach ($mode in $apks.Keys) {
+              $releaseName = "Seer2-v$($env:VER)-arm64-$mode.apk"
+              $releaseApk = Join-Path $PWD "out\$releaseName"
+              Copy-Item -LiteralPath "out\$($apks[$mode])" -Destination $releaseApk -Force
               & $apksigner verify --print-certs $releaseApk
-              if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
+              if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed: $releaseName" }
+              $hash = (Get-FileHash -LiteralPath $releaseApk -Algorithm SHA256).Hash.ToLower()
+              "$hash  $releaseName" | Out-File -FilePath "$releaseApk.sha256" -Encoding ascii
+              Write-Host "Release APK: $releaseName (SHA-256: $hash)"
           }
-
-          $hash = (Get-FileHash -LiteralPath $releaseApk -Algorithm SHA256).Hash.ToLower()
-          "$hash  $releaseName" | Out-File -FilePath "$releaseApk.sha256" -Encoding ascii
-          Write-Host "Release APK: $releaseName (SHA-256: $hash)"
-          "apk_name=$releaseName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "apk_path=out/$releaseName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "sha256_path=out/$releaseName.sha256" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: Seer2-Android-v${{ steps.prep.outputs.version }}
           path: |
-            ${{ steps.verify.outputs.apk_path }}
-            ${{ steps.verify.outputs.sha256_path }}
+            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk
+            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk.sha256
 
       - name: Publish GitHub Release
         if: steps.prep.outputs.should_release == 'true'
@@ -201,11 +196,11 @@ jobs:
           name: 约瑟传说 Android ${{ steps.prep.outputs.tag }}
           generate_release_notes: true
           files: |
-            ${{ steps.verify.outputs.apk_path }}
-            ${{ steps.verify.outputs.sha256_path }}
+            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk
+            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk.sha256
 
       - name: Update android-release.json on resource server (optional)
-        if: steps.prep.outputs.should_release == 'true' && secrets.FB_URL != ''
+        if: steps.prep.outputs.should_release == 'true'
         env:
           FB_URL: ${{ secrets.FB_URL }}
           FB_USERNAME: ${{ secrets.FB_USERNAME }}
@@ -225,6 +220,8 @@ jobs:
           import urllib.request
 
           base = os.environ["FB_URL"].strip().rstrip("/")
+          if not base:
+              raise SystemExit(0)
           token = os.environ.get("FB_TOKEN", "").strip()
           ver = os.environ["VER"].strip()
           tag = os.environ["TAG"].strip()

@@ -260,7 +260,7 @@ public final class SettingsOverlay extends Sprite {
 
     private function showDisplay():void {
         page.addChild(label("渲染分辨率", 32, 143, 320, 30, 22, CYAN));
-        page.addChild(label("流畅档降低内部绘制分辨率，保持画面大小。", 32, 174, 652, 26, 16, MUTED));
+        page.addChild(label("降低内部绘制分辨率，保持画面大小。", 32, 174, 652, 26, 16, MUTED));
         for (var i:int = 0; i < SCALES.length; i++) addScaleOption(SCALES[i], i);
         page.addChild(label("原像素：按 1200×660 绘制，当前设备约 " + pixelPercent.toFixed(1) + "%。",
             32, 254, 656, 24, 15, MUTED));
@@ -279,7 +279,7 @@ public final class SettingsOverlay extends Sprite {
     }
 
     private function addScaleOption(percent:int, index:int):void {
-        var title:String = (percent == 100 ? "原画 " : percent == 70 ? "流畅 " : "") + scaleName(percent);
+        var title:String = (percent == 100 ? "原画 " : "") + scaleName(percent);
         addButton(page, title, 32 + index * 133, 204, 124, 43,
             function ():void {
                 select(percent);

@@ -30,7 +30,6 @@ $lib = "$PSScriptRoot\lib"
 $out = "$PSScriptRoot\out"
 $work = "$out\work"
 $aneDir = "$work\extensions"
-$apk = "$out\Seer2AndroidApp.apk"
 $java = "$($sdk.Jdk)\bin\java.exe"
 $adt = "$($sdk.AirSdk)\bin\adt.bat"
 $flex = @('-Dsun.io.useCanonCaches=false', "-Dflexlib=$($sdk.AirSdk)/frameworks")
@@ -75,12 +74,29 @@ Invoke-BuildTool $java @flex -jar $mxmlc +configname=airmobile "-source-path=$lo
     "-library-path+=$lib\as3corelib.swc" "-library-path+=$lib\greensock-taomee.swc" `
     "-output=$work\LoginModule.swf" -debug=false -warnings=false "$login\LoginModule.as"
 
-Write-Host '[3/3] Package Release ARM64 APK'
+Write-Host '[3/3] Package CPU and GPU ARM64 APKs'
 $signArgs = @('-storetype', $sign.StoreType, '-keystore', $keystorePath, '-storepass', $sign.StorePass)
 if ($sign.StoreType -ne 'pkcs12' -and $sign.Alias) {
     $signArgs += @('-alias', $sign.Alias)
 }
-Invoke-BuildTool $adt -package -target apk-captive-runtime -arch armv8 @signArgs `
-    $apk "$PSScriptRoot\application.xml" -platformsdk $sdk.AndroidSdk `
-    -C $work Launcher.swf LoginModule.swf -extdir $aneDir -C $assets .
-Write-Output $apk
+
+$cpuDescriptor = "$PSScriptRoot\application.xml"
+$gpuDescriptor = "$work\application-gpu.xml"
+$app = [xml]::new()
+$app.Load($cpuDescriptor)
+$app.application.initialWindow.renderMode = 'gpu'
+$app.application.id = $app.application.id + '.gpu'
+$app.application.name = $app.application.name + ' GPU'
+$app.Save($gpuDescriptor)
+
+$variants = @(
+    @{ Mode = 'CPU'; Descriptor = $cpuDescriptor; Apk = "$out\Seer2AndroidApp.apk" }
+    @{ Mode = 'GPU'; Descriptor = $gpuDescriptor; Apk = "$out\Seer2AndroidApp-GPU.apk" }
+)
+foreach ($variant in $variants) {
+    Write-Host "Packaging $($variant.Mode)"
+    Invoke-BuildTool $adt -package -target apk-captive-runtime -arch armv8 @signArgs `
+        $variant.Apk $variant.Descriptor -platformsdk $sdk.AndroidSdk `
+        -C $work Launcher.swf LoginModule.swf -extdir $aneDir -C $assets .
+    Write-Output $variant.Apk
+}
