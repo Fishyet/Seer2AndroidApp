@@ -9,7 +9,9 @@ import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
 
-/** Relaunch from a separate process, only after the old AIR process has died. */
+/**
+ * Relaunch from a separate process, only after the old AIR process has died.
+ */
 public final class RestartActivity extends Activity {
     private boolean armed;
 
@@ -20,7 +22,8 @@ public final class RestartActivity extends Activity {
         source.startActivity(new Intent(source, RestartActivity.class).putExtras(handoff));
     }
 
-    @Override protected void onResume() {
+    @Override
+    protected void onResume() {
         super.onResume();
         if (armed) return;
         armed = true;

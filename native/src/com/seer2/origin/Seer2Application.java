@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import com.adobe.air.AndroidActivityWrapper;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -21,7 +22,8 @@ public final class Seer2Application extends Application implements Application.A
     private ResourceCacheProxy proxy;
     int activeScale;
 
-    @Override public void onCreate() {
+    @Override
+    public void onCreate() {
         super.onCreate();
         preferences = getSharedPreferences("display_settings", MODE_PRIVATE);
         proxy = new ResourceCacheProxy(new File(getCacheDir(), "game-cache-v2"));
@@ -77,7 +79,8 @@ public final class Seer2Application extends Application implements Application.A
         return new Point(window.getWidth(), window.getHeight());
     }
 
-    @Override public void onActivityStarted(Activity activity) {
+    @Override
+    public void onActivityStarted(Activity activity) {
         if (activeScale >= 100 || !isGameActivity(activity)) return;
         View airRoot = (View) AndroidActivityWrapper.GetAndroidActivityWrapper().getView().getParent();
         if (airRoot.getParent() instanceof RenderHost) return;
@@ -103,7 +106,8 @@ public final class Seer2Application extends Application implements Application.A
             airRoot.setPivotY(0);
         }
 
-        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
             int width = MeasureSpec.getSize(widthSpec);
             int height = MeasureSpec.getSize(heightSpec);
             float ratio = percent == 0 ? Math.min(1f, Math.max(1200f / width, 660f / height)) : percent / 100f;
@@ -116,12 +120,28 @@ public final class Seer2Application extends Application implements Application.A
         }
     }
 
-    @Override public void onActivityCreated(Activity activity, Bundle state) {}
-    @Override public void onActivityResumed(Activity activity) {}
-    @Override public void onActivityPaused(Activity activity) {}
-    @Override public void onActivityStopped(Activity activity) {}
-    @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
-    @Override public void onActivityDestroyed(Activity activity) {
+    @Override
+    public void onActivityCreated(Activity activity, Bundle state) {
+    }
+
+    @Override
+    public void onActivityResumed(Activity activity) {
+    }
+
+    @Override
+    public void onActivityPaused(Activity activity) {
+    }
+
+    @Override
+    public void onActivityStopped(Activity activity) {
+    }
+
+    @Override
+    public void onActivitySaveInstanceState(Activity activity, Bundle state) {
+    }
+
+    @Override
+    public void onActivityDestroyed(Activity activity) {
         if (isGameActivity(activity) && !activity.isChangingConfigurations()) proxy.stop();
     }
 

@@ -68,7 +68,9 @@ public final class SettingsOverlay extends Sprite {
         var descriptor:XML = NativeApplication.nativeApplication.applicationDescriptor;
         localVersion = String(descriptor.child(new QName(descriptor.namespace(), "versionNumber")));
         entry = addButton(this, "设置", 1088, 22, ENTRY_WIDTH, ENTRY_HEIGHT,
-            function():void { if (!dragged) open(0); });
+            function ():void {
+                if (!dragged) open(0);
+            });
         entry.addEventListener(MouseEvent.MOUSE_DOWN, beginDrag);
         addEventListener(Event.ADDED_TO_STAGE, mount);
         drawBackdrop();
@@ -191,18 +193,35 @@ public final class SettingsOverlay extends Sprite {
             closeFace(0x030B1B), closeFace(0x071315));
         close.x = 654;
         close.y = 16;
-        close.addEventListener(MouseEvent.CLICK, function(e:MouseEvent):void { modal.visible = false; });
+        close.addEventListener(MouseEvent.CLICK, function (e:MouseEvent):void {
+            modal.visible = false;
+        });
         panel.addChild(close);
         g.lineStyle(1, 0x267491);
-        g.moveTo(119, 40); g.lineTo(245, 40); g.lineTo(256, 30); g.lineTo(297, 30);
-        g.moveTo(423, 30); g.lineTo(464, 30); g.lineTo(475, 40); g.lineTo(630, 40);
-        g.moveTo(27, 126); g.lineTo(693, 126);
-        g.moveTo(27, 376); g.lineTo(693, 376);
+        g.moveTo(119, 40);
+        g.lineTo(245, 40);
+        g.lineTo(256, 30);
+        g.lineTo(297, 30);
+        g.moveTo(423, 30);
+        g.lineTo(464, 30);
+        g.lineTo(475, 40);
+        g.lineTo(630, 40);
+        g.moveTo(27, 126);
+        g.lineTo(693, 126);
+        g.moveTo(27, 376);
+        g.lineTo(693, 376);
         g.lineStyle(2, CYAN, 0.85);
-        g.moveTo(16, 48); g.lineTo(16, 23); g.lineTo(24, 16); g.lineTo(87, 16);
-        g.moveTo(624, 434); g.lineTo(693, 434); g.lineTo(704, 422); g.lineTo(704, 398);
+        g.moveTo(16, 48);
+        g.lineTo(16, 23);
+        g.lineTo(24, 16);
+        g.lineTo(87, 16);
+        g.moveTo(624, 434);
+        g.lineTo(693, 434);
+        g.lineTo(704, 422);
+        g.lineTo(704, 398);
         for (var i:int = 0; i < 3; i++) {
-            g.moveTo(92 + i * 8, 16); g.lineTo(97 + i * 8, 22);
+            g.moveTo(92 + i * 8, 16);
+            g.lineTo(97 + i * 8, 22);
         }
         g.lineStyle(1, CYAN, 0.10);
         for (var col:int = 0; col < 3; col++) {
@@ -221,10 +240,18 @@ public final class SettingsOverlay extends Sprite {
 
     private function redraw():void {
         page.removeChildren();
-        addButton(page, "显示", 27, 71, 124, 44, function():void { open(0); }, tab == 0);
-        addButton(page, "版本公告", 161, 71, 152, 44, function():void { open(1); }, tab == 1);
-        addButton(page, "维护", 323, 71, 124, 44, function():void { open(2); }, tab == 2);
-        addButton(page, "快速启动", 457, 71, 152, 44, function():void { open(3); }, tab == 3);
+        addButton(page, "显示", 27, 71, 124, 44, function ():void {
+            open(0);
+        }, tab == 0);
+        addButton(page, "版本公告", 161, 71, 152, 44, function ():void {
+            open(1);
+        }, tab == 1);
+        addButton(page, "维护", 323, 71, 124, 44, function ():void {
+            open(2);
+        }, tab == 2);
+        addButton(page, "快速启动", 457, 71, 152, 44, function ():void {
+            open(3);
+        }, tab == 3);
         if (tab == 0) showDisplay();
         else if (tab == 1) showRelease();
         else if (tab == 2) showMaintenance();
@@ -254,7 +281,9 @@ public final class SettingsOverlay extends Sprite {
     private function addScaleOption(percent:int, index:int):void {
         var title:String = (percent == 100 ? "原画 " : percent == 70 ? "流畅 " : "") + scaleName(percent);
         addButton(page, title, 32 + index * 133, 204, 124, 43,
-            function():void { select(percent); }, selected == percent);
+            function ():void {
+                select(percent);
+            }, selected == percent);
     }
 
     private function addAlignOptions(horizontal:Boolean):void {
@@ -268,7 +297,7 @@ public final class SettingsOverlay extends Sprite {
     }
 
     private function addAlignOption(title:String, key:String, side:int, current:int):void {
-        addButton(page, title, 159 + (side + 1) * 137, 293, 124, 43, function():void {
+        addButton(page, title, 159 + (side + 1) * 137, 293, 124, 43, function ():void {
             position.data[key] = side;
             position.flush();
             measureViewport();
@@ -297,12 +326,18 @@ public final class SettingsOverlay extends Sprite {
         body.multiline = body.wordWrap = true;
         page.addChild(body);
         if (body.maxScrollV > 1) {
-            addButton(page, "上翻", 32, 329, 90, 40, function():void { body.scrollV -= 4; });
-            addButton(page, "下翻", 132, 329, 90, 40, function():void { body.scrollV += 4; });
+            addButton(page, "上翻", 32, 329, 90, 40, function ():void {
+                body.scrollV -= 4;
+            });
+            addButton(page, "下翻", 132, 329, 90, 40, function ():void {
+                body.scrollV += 4;
+            });
         }
         page.addChild(label(newer ? "可选更新，关闭此页即可继续游戏。" : releaseState, 32, 398, 467, 25, 16, MUTED));
         if (newer && download) addButton(page, "前往下载", 514, 388, 170, 49,
-            function():void { navigateToURL(new URLRequest(download)); }, true, GOLD);
+            function ():void {
+                navigateToURL(new URLRequest(download));
+            }, true, GOLD);
     }
 
     private function showQuickStart():void {
@@ -312,16 +347,22 @@ public final class SettingsOverlay extends Sprite {
         page.addChild(label("服务器线路", 32, 198, 110, 28, 17, ICE));
         var line:String = config.line;
         var tel:SimpleButton = addButton(page, "电信", 156, 190, 122, 42,
-            function():void { selectLine("tel"); }, line == "tel");
+            function ():void {
+                selectLine("tel");
+            }, line == "tel");
         var cnc:SimpleButton = addButton(page, "网通", 288, 190, 122, 42,
-            function():void { selectLine("cnc"); }, line == "cnc");
+            function ():void {
+                selectLine("cnc");
+            }, line == "cnc");
         var status:TextField = label(quickStatus || "主账号：最近一次手动登录且记住密码的账号。",
             32, 397, 656, 32, 16, MUTED);
+
         function selectLine(value:String):void {
             line = value;
             tel.alpha = value == "tel" ? 1 : 0.65;
             cnc.alpha = value == "cnc" ? 1 : 0.65;
         }
+
         selectLine(line);
         page.addChild(label("服务器序号", 32, 251, 110, 28, 17, ICE));
         var server:TextField = label(config.serverId ? String(config.serverId) : "",
@@ -335,7 +376,7 @@ public final class SettingsOverlay extends Sprite {
         server.backgroundColor = 0x071D32;
         page.addChild(server);
         page.addChild(label("留空选第一台；指定服不在列表时也选第一台。", 290, 252, 388, 25, 15, MUTED));
-        addButton(page, "保存并启用", 156, 303, 166, 48, function():void {
+        addButton(page, "保存并启用", 156, 303, 166, 48, function ():void {
             if (!line) {
                 status.text = "请选择电信或网通。";
                 return;
@@ -350,7 +391,7 @@ public final class SettingsOverlay extends Sprite {
             quickStatus = "快速启动已开启，下次启动生效。";
             open(3);
         }, Boolean(config.enabled));
-        addButton(page, "关闭快速启动", 334, 303, 176, 48, function():void {
+        addButton(page, "关闭快速启动", 334, 303, 176, 48, function ():void {
             config.enabled = false;
             position.data.quickStart = config;
             position.flush();
@@ -368,21 +409,21 @@ public final class SettingsOverlay extends Sprite {
             + "（本次命中 " + stats.hits + " / 回源 " + stats.fetches + "）",
             32, 186, 656, 27, 16, MUTED));
 
-        addButton(page, "关闭游戏", 32, 228, 152, 50, function():void {
+        addButton(page, "关闭游戏", 32, 228, 152, 50, function ():void {
             confirmingReset = false;
             maintenanceState = "正在关闭客户端…";
             redraw();
             NativeBridge.closeApp();
         });
 
-        addButton(page, "重启游戏", 198, 228, 152, 50, function():void {
+        addButton(page, "重启游戏", 198, 228, 152, 50, function ():void {
             confirmingReset = false;
             maintenanceState = "正在重启客户端…";
             redraw();
             NativeBridge.restartApp();
         }, active != selected, active != selected ? GOLD : CYAN);
 
-        addButton(page, "清空缓存", 364, 228, 152, 50, function():void {
+        addButton(page, "清空缓存", 364, 228, 152, 50, function ():void {
             confirmingReset = false;
             var deleted:int = NativeBridge.clearCache();
             maintenanceState = deleted > 0
@@ -391,7 +432,7 @@ public final class SettingsOverlay extends Sprite {
             redraw();
         });
 
-        addButton(page, "清空本地数据", 530, 228, 152, 50, function():void {
+        addButton(page, "清空本地数据", 530, 228, 152, 50, function ():void {
             confirmingReset = true;
             redraw();
         }, confirmingReset, DANGER);
@@ -399,14 +440,14 @@ public final class SettingsOverlay extends Sprite {
         if (confirmingReset) {
             page.addChild(label("确认清空全部本地数据？将删除保存的账号、设置与缓存并关闭客户端。",
                 32, 294, 656, 25, 15, GOLD));
-            addButton(page, "确认清空", 32, 324, 156, 42, function():void {
+            addButton(page, "确认清空", 32, 324, 156, 42, function ():void {
                 if (!NativeBridge.clearAppData()) {
                     confirmingReset = false;
                     maintenanceState = "清空本地数据失败，请在系统应用设置中手动清除。";
                     redraw();
                 }
             }, true, DANGER);
-            addButton(page, "取消", 204, 324, 120, 42, function():void {
+            addButton(page, "取消", 204, 324, 120, 42, function ():void {
                 confirmingReset = false;
                 redraw();
             });
@@ -430,7 +471,7 @@ public final class SettingsOverlay extends Sprite {
 
     private function checkRelease(base:String):void {
         var loader:URLLoader = new URLLoader();
-        loader.addEventListener(Event.COMPLETE, function(e:Event):void {
+        loader.addEventListener(Event.COMPLETE, function (e:Event):void {
             try {
                 var data:Object = JSON.parse(String(loader.data));
                 if (!(data.latestVersion is String) || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(data.latestVersion)) {
@@ -447,8 +488,12 @@ public final class SettingsOverlay extends Sprite {
                 releaseUnavailable(error.message);
             }
         });
-        loader.addEventListener(IOErrorEvent.IO_ERROR, function(e:IOErrorEvent):void { releaseUnavailable(e.text); });
-        loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, function(e:SecurityErrorEvent):void { releaseUnavailable(e.text); });
+        loader.addEventListener(IOErrorEvent.IO_ERROR, function (e:IOErrorEvent):void {
+            releaseUnavailable(e.text);
+        });
+        loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, function (e:SecurityErrorEvent):void {
+            releaseUnavailable(e.text);
+        });
         var request:URLRequest = new URLRequest(base + "config/android-release.json?t=" + new Date().time);
         request.useCache = false;
         loader.load(request);
@@ -463,7 +508,9 @@ public final class SettingsOverlay extends Sprite {
     private function showNoticeBadge():void {
         if (!loginPage) return;
         noticeBadge = addButton(this, newer ? "发现新版" : "公告", 892, 22, 152, 44,
-            function():void { open(1); }, true, newer ? GOLD : CYAN);
+            function ():void {
+                open(1);
+            }, true, newer ? GOLD : CYAN);
         setChildIndex(entry, numChildren - 1);
         setChildIndex(modal, numChildren - 1);
     }
@@ -478,7 +525,7 @@ public final class SettingsOverlay extends Sprite {
     }
 
     private static function addButton(parent:Sprite, title:String, x:Number, y:Number, width:Number,
-        height:Number, action:Function, selected:Boolean = false, color:uint = CYAN):SimpleButton {
+                                      height:Number, action:Function, selected:Boolean = false, color:uint = CYAN):SimpleButton {
         var button:SimpleButton = new SimpleButton(
             buttonFace(title, width, height, selected, false, false, color),
             buttonFace(title, width, height, selected, true, false, color),
@@ -486,21 +533,27 @@ public final class SettingsOverlay extends Sprite {
             buttonFace("", width, height, selected, false, false, color));
         button.x = x;
         button.y = y;
-        button.addEventListener(MouseEvent.CLICK, function(e:MouseEvent):void { action(); });
+        button.addEventListener(MouseEvent.CLICK, function (e:MouseEvent):void {
+            action();
+        });
         parent.addChild(button);
         return button;
     }
 
     private static function buttonFace(title:String, w:Number, h:Number, on:Boolean, over:Boolean,
-        down:Boolean, color:uint):Sprite {
+                                       down:Boolean, color:uint):Sprite {
         var face:Sprite = new Sprite();
         var g:Graphics = face.graphics;
         plate(g, 0, 0, w, h, 9, on || over ? color : 0x267491,
             down ? 0x071D32 : on || over ? 0x22596C : 0x203848, down ? 0x030B1B : 0x071D32);
         g.lineStyle(1, color, over ? 0.95 : 0.42);
-        g.moveTo(12, 5); g.lineTo(w - 13, 5);
+        g.moveTo(12, 5);
+        g.lineTo(w - 13, 5);
         g.beginFill(color, on ? 1 : 0.45);
-        g.moveTo(9, h * 0.5); g.lineTo(15, h * 0.5 - 4); g.lineTo(15, h * 0.5 + 4); g.lineTo(9, h * 0.5);
+        g.moveTo(9, h * 0.5);
+        g.lineTo(15, h * 0.5 - 4);
+        g.lineTo(15, h * 0.5 + 4);
+        g.lineTo(9, h * 0.5);
         g.endFill();
         if (title) {
             var size:int = h > 55 ? 25 : 19;
@@ -518,19 +571,24 @@ public final class SettingsOverlay extends Sprite {
         g.drawRect(0, 0, 42, 42);
         g.endFill();
         g.lineStyle(3, 0x99FF00);
-        g.moveTo(12, 12); g.lineTo(30, 30);
-        g.moveTo(30, 12); g.lineTo(12, 30);
+        g.moveTo(12, 12);
+        g.lineTo(30, 30);
+        g.moveTo(30, 12);
+        g.lineTo(12, 30);
         return face;
     }
 
     private static function label(value:String, x:Number, y:Number, w:Number, h:Number,
-        size:int, color:uint, art:Boolean = false, align:String = "left"):TextField {
+                                  size:int, color:uint, art:Boolean = false, align:String = "left"):TextField {
         var t:TextField = new TextField();
         t.embedFonts = art;
         t.defaultTextFormat = new TextFormat(art ? "Seer2Title" : "_sans", size, color, !art && size >= 20,
             null, null, null, null, align);
         t.text = value;
-        t.x = x; t.y = y; t.width = w; t.height = h;
+        t.x = x;
+        t.y = y;
+        t.width = w;
+        t.height = h;
         t.selectable = false;
         t.mouseEnabled = false;
         if (art) t.transform.matrix = new Matrix(1, 0, -0.265, 1, x + size * 0.13, y);
@@ -538,15 +596,20 @@ public final class SettingsOverlay extends Sprite {
     }
 
     private static function plate(g:Graphics, x:Number, y:Number, w:Number, h:Number, cut:Number,
-        edge:uint, top:uint, bottom:uint):void {
+                                  edge:uint, top:uint, bottom:uint):void {
         var m:Matrix = new Matrix();
         m.createGradientBox(w, h, Math.PI / 2, x, y);
         g.lineStyle(1, edge);
         g.beginGradientFill(GradientType.LINEAR, [top, bottom], [1, 1], [0, 190], m);
-        g.moveTo(x + cut, y); g.lineTo(x + w - cut, y);
-        g.lineTo(x + w, y + cut); g.lineTo(x + w, y + h - cut);
-        g.lineTo(x + w - cut, y + h); g.lineTo(x + cut, y + h);
-        g.lineTo(x, y + h - cut); g.lineTo(x, y + cut); g.lineTo(x + cut, y);
+        g.moveTo(x + cut, y);
+        g.lineTo(x + w - cut, y);
+        g.lineTo(x + w, y + cut);
+        g.lineTo(x + w, y + h - cut);
+        g.lineTo(x + w - cut, y + h);
+        g.lineTo(x + cut, y + h);
+        g.lineTo(x, y + h - cut);
+        g.lineTo(x, y + cut);
+        g.lineTo(x + cut, y);
         g.endFill();
     }
 

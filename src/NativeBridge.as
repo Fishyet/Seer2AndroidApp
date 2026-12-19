@@ -26,7 +26,7 @@ public class NativeBridge {
         try {
             return JSON.parse(String(context.call("cacheStats")));
         } catch (error:Error) {
-            return { files: 0, bytes: 0, hits: 0, fetches: 0 };
+            return {files: 0, bytes: 0, hits: 0, fetches: 0};
         }
     }
 

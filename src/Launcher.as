@@ -7,8 +7,8 @@ import flash.display.Sprite;
 import flash.display.StageScaleMode;
 import flash.events.ErrorEvent;
 import flash.events.Event;
-import flash.events.InvokeEvent;
 import flash.events.IOErrorEvent;
+import flash.events.InvokeEvent;
 import flash.events.SecurityErrorEvent;
 import flash.events.UncaughtErrorEvent;
 import flash.filesystem.File;
@@ -54,8 +54,13 @@ public class Launcher extends Sprite {
         NativeApplication.nativeApplication.addEventListener(InvokeEvent.INVOKE, onInvoke);
     }
 
-    override public function get width():Number { return 1200; }
-    override public function get height():Number { return 660; }
+    override public function get width():Number {
+        return 1200;
+    }
+
+    override public function get height():Number {
+        return 660;
+    }
 
     private function onInvoke(event:InvokeEvent):void {
         NativeApplication.nativeApplication.removeEventListener(InvokeEvent.INVOKE, onInvoke);
@@ -196,7 +201,7 @@ public class Launcher extends Sprite {
         var sceneEvent:Class = ApplicationDomain.currentDomain.getDefinition("com.taomee.seer2.core.scene.events.SceneEvent") as Class;
         var eventName:String = sceneEvent["SWITCH_COMPLETE"];
         var serverId:uint = uint(loginInfo.serverId);
-        var onScene:Function = function(e:Event):void {
+        var onScene:Function = function (e:Event):void {
             sceneManager["removeEventListener"](eventName, onScene);
             settings.setCurrentServer(serverId);
         };

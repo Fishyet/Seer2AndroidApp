@@ -10,14 +10,23 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class Seer2Extension implements FREExtension {
-    @Override public void initialize() {}
-    @Override public void dispose() {}
+    @Override
+    public void initialize() {
+    }
 
-    @Override public FREContext createContext(String type) {
+    @Override
+    public void dispose() {
+    }
+
+    @Override
+    public FREContext createContext(String type) {
         return new FREContext() {
-            @Override public void dispose() {}
+            @Override
+            public void dispose() {
+            }
 
-            @Override public Map<String, FREFunction> getFunctions() {
+            @Override
+            public Map<String, FREFunction> getFunctions() {
                 Map<String, FREFunction> functions = new HashMap<>();
                 functions.put("current", (context, args) -> {
                     try {

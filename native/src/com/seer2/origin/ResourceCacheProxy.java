@@ -39,8 +39,8 @@ final class ResourceCacheProxy {
     private static final String OFFICIAL_BASE = "http://seer2.61.com/";
     private static final String CROSSDOMAIN_XML =
         "<?xml version=\"1.0\"?><!DOCTYPE cross-domain-policy SYSTEM " +
-        "\"http://www.macromedia.com/xml/dtds/cross-domain-policy.dtd\">" +
-        "<cross-domain-policy><allow-access-from domain=\"*\" /></cross-domain-policy>";
+            "\"http://www.macromedia.com/xml/dtds/cross-domain-policy.dtd\">" +
+            "<cross-domain-policy><allow-access-from domain=\"*\" /></cross-domain-policy>";
     private static final long REVALIDATE_COOLDOWN_MS = 5L * 60L * 1000L;
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 20000;
@@ -70,7 +70,7 @@ final class ResourceCacheProxy {
         URI endpoint = URI.create(remoteBaseUrl);
         String scheme = endpoint.getScheme();
         if (endpoint.getHost() == null || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
-                || endpoint.getUserInfo() != null || endpoint.getRawQuery() != null || endpoint.getRawFragment() != null) {
+            || endpoint.getUserInfo() != null || endpoint.getRawQuery() != null || endpoint.getRawFragment() != null) {
             throw new IllegalArgumentException("Invalid resource server URL from DNS");
         }
         this.remoteBase = remoteBaseUrl.endsWith("/") ? remoteBaseUrl : remoteBaseUrl + "/";
@@ -115,7 +115,10 @@ final class ResourceCacheProxy {
             revalidatePool = null;
         }
         for (Socket client : clients) {
-            try { client.close(); } catch (IOException ignored) {}
+            try {
+                client.close();
+            } catch (IOException ignored) {
+            }
         }
         clients.clear();
         for (HttpURLConnection upstream : upstreamConnections) closeUpstream(upstream);
@@ -415,9 +418,15 @@ final class ResourceCacheProxy {
                 }
             } finally {
                 if (cacheOut != null) {
-                    try { cacheOut.close(); } catch (IOException ignored) {}
+                    try {
+                        cacheOut.close();
+                    } catch (IOException ignored) {
+                    }
                 }
-                try { in.close(); } catch (IOException ignored) {}
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                }
             }
         } catch (IOException e) {
             throw e;
@@ -581,7 +590,10 @@ final class ResourceCacheProxy {
                 baos.write(buf, 0, n);
             }
         } finally {
-            try { in.close(); } catch (IOException ignored) {}
+            try {
+                in.close();
+            } catch (IOException ignored) {
+            }
         }
         return baos.toByteArray();
     }
@@ -612,19 +624,31 @@ final class ResourceCacheProxy {
         int dot = path.lastIndexOf('.');
         String ext = dot >= 0 ? path.substring(dot + 1).toLowerCase(Locale.US) : "";
         switch (ext) {
-            case "swf": return "application/x-shockwave-flash";
-            case "xml": return "application/xml";
-            case "json": return "application/json";
-            case "png": return "image/png";
+            case "swf":
+                return "application/x-shockwave-flash";
+            case "xml":
+                return "application/xml";
+            case "json":
+                return "application/json";
+            case "png":
+                return "image/png";
             case "jpg":
-            case "jpeg": return "image/jpeg";
-            case "gif": return "image/gif";
-            case "mp3": return "audio/mpeg";
-            case "txt": return "text/plain; charset=utf-8";
-            case "html": return "text/html; charset=utf-8";
-            case "js": return "application/javascript";
-            case "css": return "text/css";
-            default: return "application/octet-stream";
+            case "jpeg":
+                return "image/jpeg";
+            case "gif":
+                return "image/gif";
+            case "mp3":
+                return "audio/mpeg";
+            case "txt":
+                return "text/plain; charset=utf-8";
+            case "html":
+                return "text/html; charset=utf-8";
+            case "js":
+                return "application/javascript";
+            case "css":
+                return "text/css";
+            default:
+                return "application/octet-stream";
         }
     }
 
