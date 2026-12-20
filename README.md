@@ -1,4 +1,4 @@
-# 约瑟传说 Android 客户端 (`Seer2AndroidApp`)
+# 约瑟传说 Android 客户端
 
 约瑟传说安卓正式版客户端独立工程（Adobe AIR 51.3 + Android 原生扩展）。
 
@@ -9,14 +9,17 @@
 
 ## 在 IntelliJ IDEA 中构建
 
-1. 用 IntelliJ IDEA 打开本目录。ActionScript 编辑使用 **Flash/Flex** 插件，项目关联 `AIRSDK_51.3.4.2`。
-2. 在运行配置下拉列表选择 **Build Android APK**，点 ▶。同一份 Android 原生扩展和两份 SWF 只编译一次，再分别用 CPU、GPU 渲染模式打包。
-3. 在 `out/` 中选择一个正式签名的 ARM64 安装包：
+1. 用 IntelliJ IDEA 打开本目录。ActionScript 编辑使用 **Flash/Flex** 插件，项目关联 `AIRSDK_51.3.4.3`。
+2. 在运行配置下拉列表选择 **Build Android APK**，点 ▶。同一份 Android 原生扩展和两份 SWF 只编译一次，再为 ARM64、ARMv7 分别打包
+   CPU 版和 GPU 版。
+3. 从 `out/` 选择对应的安装包：
 
-| 安装包 | 用途 |
-| --- | --- |
-| `Seer2AndroidApp.apk` | **CPU 版**，优先保证原版滤镜和画面效果，默认建议 |
-| `Seer2AndroidApp-GPU.apk` | **GPU 版**，供 CPU 版卡顿的设备选择，部分特效的颜色和明暗可能不同 |
+| 架构    | CPU 版                       | GPU 版                           |
+|-------|-----------------------------|---------------------------------|
+| ARM64 | `Seer2AndroidApp.apk`       | `Seer2AndroidApp-GPU.apk`       |
+| ARMv7 | `Seer2AndroidApp-ARMv7.apk` | `Seer2AndroidApp-GPU-ARMv7.apk` |
+
+优先选 CPU 版以保留原版特效；CPU 版卡顿时可试 GPU 版，部分特效的颜色和明暗可能不同。
 
 CPU 版沿用包名 `air.com.seer2.origin`；GPU 版使用 `air.com.seer2.origin.gpu`，桌面名称为「约瑟传说 GPU」。两版可以同时安装，登录记录、设置和缓存分别保存。
 
@@ -26,16 +29,17 @@ CPU 版沿用包名 `air.com.seer2.origin`；GPU 版使用 `air.com.seer2.origin
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-## 本机配置与发布签名（均不入库）
+## 本机配置
 
-1. **工具链配置 `toolchain.local.psd1`**（参考 `toolchain.example.psd1`）：包含 `AirSdk`、`AndroidSdk`、`Jdk`，指向 AIR SDK 51.3.4.2、含 API 36 的 Android SDK、JDK 21。
+1. **工具链配置 `toolchain.local.psd1`**（参考 `toolchain.example.psd1`）：包含 `AirSdk`、`AndroidSdk`、`Jdk`，指向 AIR SDK
+   51.3.4.3、含 API 36 的 Android SDK、JDK 21。
 2. **正式签名配置 `signing.local.psd1`**（参考 `signing.example.psd1`）：指向正式 PKCS12 证书（默认 `signing\seer2-release.p12`）与密码。**请务必妥善离线备份 `signing\seer2-release.p12` 及 `signing.local.psd1`**，丢失后将无法对已安装正式版进行覆盖升级。
 
 ## GitHub Actions 自动发布
 
 工作流定义在 `.github/workflows/release-apk.yml`，推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）或在 Actions 页面手动触发即可自动完成编译、正式签名、APK 校验和 GitHub Release 发布。
 
-每次发版会上传 `Seer2-v版本-arm64-cpu.apk`、`Seer2-v版本-arm64-gpu.apk` 和各自的 SHA-256 校验文件。
+每次发版会上传 ARM64 和 ARMv7 各自的 CPU、GPU 安装包，并附上每个 APK 的 SHA-256 校验文件。
 
 在仓库 **Settings → Secrets and variables → Actions** 中配置以下 Secrets：
 

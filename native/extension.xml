@@ -4,10 +4,17 @@
   <platforms>
     <platform name="Android-ARM64">
       <applicationDeployment>
-        <nativeLibrary>Seer2Native.jar</nativeLibrary>
-        <initializer>com.seer2.origin.Seer2Extension</initializer>
-        <finalizer>com.seer2.origin.Seer2Extension</finalizer>
+          <nativeLibrary>Seer2Native.jar</nativeLibrary>
+          <initializer>com.seer2.origin.Seer2Extension</initializer>
+          <finalizer>com.seer2.origin.Seer2Extension</finalizer>
       </applicationDeployment>
     </platform>
+      <platform name="Android-ARM">
+          <applicationDeployment>
+              <nativeLibrary>Seer2Native.jar</nativeLibrary>
+              <initializer>com.seer2.origin.Seer2Extension</initializer>
+              <finalizer>com.seer2.origin.Seer2Extension</finalizer>
+          </applicationDeployment>
+      </platform>
   </platforms>
 </extension>

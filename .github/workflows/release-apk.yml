@@ -29,247 +29,252 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      -   name: Checkout repository
+          uses: actions/checkout@v4
 
-      - name: Setup JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+      -   name: Setup JDK 21
+          uses: actions/setup-java@v4
+          with:
+            distribution: 'temurin'
+            java-version: '21'
 
-      - name: Setup Adobe AIR SDK
-        uses: joshtynjala/setup-adobe-air-action@v2
-        with:
-          air-version: '51.3.4.2'
-          accept-license: true
+      -   name: Setup Adobe AIR SDK
+          uses: joshtynjala/setup-adobe-air-action@v2
+          with:
+            air-version: '51.3.4.3'
+            accept-license: true
 
-      - name: Ensure Android SDK Platform 36
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $androidSdk = $env:ANDROID_HOME
-          if (-not $androidSdk) { $androidSdk = $env:ANDROID_SDK_ROOT }
-          if (-not $androidSdk) { throw 'ANDROID_HOME is not set on runner.' }
-          $platformJar = Join-Path $androidSdk 'platforms\android-36\android.jar'
-          if (-not (Test-Path -LiteralPath $platformJar)) {
-              $sdkmanager = Get-ChildItem "$androidSdk\cmdline-tools" -Recurse -Filter 'sdkmanager.bat' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
-              if (-not $sdkmanager) { throw "sdkmanager.bat not found under $androidSdk" }
-              'y' | & $sdkmanager --licenses | Out-Null
-              & $sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-              if ($LASTEXITCODE -ne 0) { throw "sdkmanager failed with exit code $LASTEXITCODE" }
-          }
-          Write-Host "Android SDK verified: $androidSdk"
+      -   name: Ensure Android SDK Platform 36
+          shell: pwsh
+          run: |
+            $ErrorActionPreference = 'Stop'
+            $androidSdk = $env:ANDROID_HOME
+            if (-not $androidSdk) { $androidSdk = $env:ANDROID_SDK_ROOT }
+            if (-not $androidSdk) { throw 'ANDROID_HOME is not set on runner.' }
+            $platformJar = Join-Path $androidSdk 'platforms\android-36\android.jar'
+            if (-not (Test-Path -LiteralPath $platformJar)) {
+                $sdkmanager = Get-ChildItem "$androidSdk\cmdline-tools" -Recurse -Filter 'sdkmanager.bat' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+                if (-not $sdkmanager) { throw "sdkmanager.bat not found under $androidSdk" }
+                'y' | & $sdkmanager --licenses | Out-Null
+                & $sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+                if ($LASTEXITCODE -ne 0) { throw "sdkmanager failed with exit code $LASTEXITCODE" }
+            }
+            Write-Host "Android SDK verified: $androidSdk"
 
-      - name: Prepare version, toolchain, and release signing
-        id: prep
-        shell: pwsh
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_PUBLISH: ${{ inputs.publish_release }}
-        run: |
-          $ErrorActionPreference = 'Stop'
+      -   name: Prepare version, toolchain, and release signing
+          id: prep
+          shell: pwsh
+          env:
+            KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+            KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+            KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+            INPUT_VERSION: ${{ inputs.version }}
+            INPUT_PUBLISH: ${{ inputs.publish_release }}
+          run: |
+            $ErrorActionPreference = 'Stop'
 
-          # 1. Resolve release mode & version
-          $isTag = $env:GITHUB_REF -like 'refs/tags/v*'
-          $shouldRelease = $isTag -or ($env:INPUT_PUBLISH -eq 'true')
-          $appXmlPath = Join-Path $PWD 'application.xml'
-          $appXml = Get-Content -LiteralPath $appXmlPath -Raw -Encoding UTF8
+            # 1. Resolve release mode & version
+            $isTag = $env:GITHUB_REF -like 'refs/tags/v*'
+            $shouldRelease = $isTag -or ($env:INPUT_PUBLISH -eq 'true')
+            $appXmlPath = Join-Path $PWD 'application.xml'
+            $appXml = Get-Content -LiteralPath $appXmlPath -Raw -Encoding UTF8
 
-          if ($isTag) {
-              $ver = $env:GITHUB_REF.Substring('refs/tags/v'.Length)
-              if ($ver -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$') {
-                  throw "Tag version '$ver' must match X.Y.Z (e.g. v1.0.0)."
+            if ($isTag) {
+                $ver = $env:GITHUB_REF.Substring('refs/tags/v'.Length)
+                if ($ver -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$') {
+                    throw "Tag version '$ver' must match X.Y.Z (e.g. v1.0.0)."
+                }
+                $appXml = [regex]::Replace($appXml, '<versionNumber>[^<]+</versionNumber>', "<versionNumber>$ver</versionNumber>", 1)
+                [IO.File]::WriteAllText($appXmlPath, $appXml, [Text.UTF8Encoding]::new($false))
+            } elseif ($env:INPUT_VERSION) {
+                $ver = $env:INPUT_VERSION.Trim()
+                if ($ver -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$') {
+                    throw "Input version '$ver' must match X.Y.Z."
+                }
+                $appXml = [regex]::Replace($appXml, '<versionNumber>[^<]+</versionNumber>', "<versionNumber>$ver</versionNumber>", 1)
+                [IO.File]::WriteAllText($appXmlPath, $appXml, [Text.UTF8Encoding]::new($false))
+            } else {
+                $m = [regex]::Match($appXml, '<versionNumber>([^<]+)</versionNumber>')
+                if (-not $m.Success) { throw 'Cannot parse <versionNumber> from application.xml' }
+                $ver = $m.Groups[1].Value.Trim()
+            }
+            "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "tag=v$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "should_release=$($shouldRelease.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+            # 2. Resolve AIR SDK, Android SDK, JDK
+            $airSdk = $env:AIR_HOME
+            if (-not $airSdk) {
+                $adtCmd = Get-Command adt.bat -ErrorAction SilentlyContinue
+                if ($adtCmd) { $airSdk = Split-Path (Split-Path $adtCmd.Source) }
+            }
+            if (-not $airSdk -or -not (Test-Path -LiteralPath "$airSdk\bin\adt.bat")) {
+                throw 'AIR SDK not found after setup-adobe-air-action.'
+            }
+            $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+            $jdk = $env:JAVA_HOME
+
+            New-Item -ItemType Directory -Force 'out', 'signing' | Out-Null
+
+            $toolchain = @"
+            @{
+                AirSdk     = '$($airSdk.Replace("'", "''"))'
+                AndroidSdk = '$($androidSdk.Replace("'", "''"))'
+                Jdk        = '$($jdk.Replace("'", "''"))'
+            }
+            "@
+            [IO.File]::WriteAllText((Join-Path $PWD 'toolchain.local.psd1'), $toolchain + "`n", [Text.UTF8Encoding]::new($false))
+
+            # 3. Decode release keystore from secrets (or generate ephemeral test keystore for non-release CI builds)
+            $keystorePath = Join-Path $PWD 'signing\seer2-release.p12'
+            if ($env:KEYSTORE_B64 -and $env:KEYSTORE_PASS) {
+                [IO.File]::WriteAllBytes($keystorePath, [Convert]::FromBase64String(($env:KEYSTORE_B64 -replace '\s+', '')))
+                $pass = $env:KEYSTORE_PASS
+                $alias = if ($env:KEYSTORE_ALIAS) { $env:KEYSTORE_ALIAS } else { 'seer2-release' }
+            } elseif ($shouldRelease) {
+                throw 'Missing ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD secret for release build.'
+            } else {
+                Write-Warning 'Signing secrets not configured; generating ephemeral test keystore for non-release CI build.'
+                $pass = 'ci-ephemeral-pass'
+                $alias = 'ci-test'
+                & "$jdk\bin\keytool.exe" -genkeypair -storetype PKCS12 -keystore $keystorePath `
+                    -storepass $pass -keypass $pass -alias $alias -keyalg RSA -keysize 2048 `
+                    -sigalg SHA256withRSA -validity 30 -dname 'CN=Seer2 CI, O=Seer2, C=CN'
+                if ($LASTEXITCODE -ne 0) { throw 'Failed to generate ephemeral CI keystore.' }
+            }
+
+            $signing = @"
+            @{
+                StoreType = 'pkcs12'
+                Keystore  = 'signing\seer2-release.p12'
+                Alias     = '$($alias.Replace("'", "''"))'
+                StorePass = '$($pass.Replace("'", "''"))'
+            }
+            "@
+            [IO.File]::WriteAllText((Join-Path $PWD 'signing.local.psd1'), $signing + "`n", [Text.UTF8Encoding]::new($false))
+
+      -   name: Build CPU and GPU APKs
+          shell: pwsh
+          run: |
+            $ErrorActionPreference = 'Stop'
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+
+      -   name: Verify APKs and generate checksums
+          shell: pwsh
+          env:
+            VER: ${{ steps.prep.outputs.version }}
+          run: |
+            $ErrorActionPreference = 'Stop'
+            $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+            $apksigner = Get-ChildItem "$androidSdk\build-tools" -Recurse -Filter 'apksigner.bat' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if (-not $apksigner) { throw 'apksigner.bat not found in Android build-tools.' }
+              $apks = [ordered]@{
+                  'arm64-cpu' = 'Seer2AndroidApp.apk'
+                  'arm64-gpu' = 'Seer2AndroidApp-GPU.apk'
+                  'armv7-cpu' = 'Seer2AndroidApp-ARMv7.apk'
+                  'armv7-gpu' = 'Seer2AndroidApp-GPU-ARMv7.apk'
               }
-              $appXml = [regex]::Replace($appXml, '<versionNumber>[^<]+</versionNumber>', "<versionNumber>$ver</versionNumber>", 1)
-              [IO.File]::WriteAllText($appXmlPath, $appXml, [Text.UTF8Encoding]::new($false))
-          } elseif ($env:INPUT_VERSION) {
-              $ver = $env:INPUT_VERSION.Trim()
-              if ($ver -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$') {
-                  throw "Input version '$ver' must match X.Y.Z."
-              }
-              $appXml = [regex]::Replace($appXml, '<versionNumber>[^<]+</versionNumber>', "<versionNumber>$ver</versionNumber>", 1)
-              [IO.File]::WriteAllText($appXmlPath, $appXml, [Text.UTF8Encoding]::new($false))
-          } else {
-              $m = [regex]::Match($appXml, '<versionNumber>([^<]+)</versionNumber>')
-              if (-not $m.Success) { throw 'Cannot parse <versionNumber> from application.xml' }
-              $ver = $m.Groups[1].Value.Trim()
-          }
-          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "tag=v$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "should_release=$($shouldRelease.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+              foreach ($variant in $apks.Keys) {
+                  $releaseName = "Seer2-v$($env:VER)-$variant.apk"
+                $releaseApk = Join-Path $PWD "out\$releaseName"
+                  Copy-Item -LiteralPath "out\$($apks[$variant])" -Destination $releaseApk -Force
+                & $apksigner verify --print-certs $releaseApk
+                if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed: $releaseName" }
+                $hash = (Get-FileHash -LiteralPath $releaseApk -Algorithm SHA256).Hash.ToLower()
+                "$hash  $releaseName" | Out-File -FilePath "$releaseApk.sha256" -Encoding ascii
+                Write-Host "Release APK: $releaseName (SHA-256: $hash)"
+            }
 
-          # 2. Resolve AIR SDK, Android SDK, JDK
-          $airSdk = $env:AIR_HOME
-          if (-not $airSdk) {
-              $adtCmd = Get-Command adt.bat -ErrorAction SilentlyContinue
-              if ($adtCmd) { $airSdk = Split-Path (Split-Path $adtCmd.Source) }
-          }
-          if (-not $airSdk -or -not (Test-Path -LiteralPath "$airSdk\bin\adt.bat")) {
-              throw 'AIR SDK not found after setup-adobe-air-action.'
-          }
-          $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
-          $jdk = $env:JAVA_HOME
+      -   name: Upload workflow artifact
+          uses: actions/upload-artifact@v4
+          with:
+            name: Seer2-Android-v${{ steps.prep.outputs.version }}
+            path: |
+              out/Seer2-v${{ steps.prep.outputs.version }}-*.apk
+              out/Seer2-v${{ steps.prep.outputs.version }}-*.apk.sha256
 
-          New-Item -ItemType Directory -Force 'out', 'signing' | Out-Null
+      -   name: Publish GitHub Release
+          if: steps.prep.outputs.should_release == 'true'
+          uses: softprops/action-gh-release@v2
+          with:
+            tag_name: ${{ steps.prep.outputs.tag }}
+            name: 约瑟传说 Android ${{ steps.prep.outputs.tag }}
+            generate_release_notes: true
+            files: |
+              out/Seer2-v${{ steps.prep.outputs.version }}-*.apk
+              out/Seer2-v${{ steps.prep.outputs.version }}-*.apk.sha256
 
-          $toolchain = @"
-          @{
-              AirSdk     = '$($airSdk.Replace("'", "''"))'
-              AndroidSdk = '$($androidSdk.Replace("'", "''"))'
-              Jdk        = '$($jdk.Replace("'", "''"))'
-          }
-          "@
-          [IO.File]::WriteAllText((Join-Path $PWD 'toolchain.local.psd1'), $toolchain + "`n", [Text.UTF8Encoding]::new($false))
+      -   name: Update android-release.json on resource server (optional)
+          if: steps.prep.outputs.should_release == 'true'
+          env:
+            FB_URL: ${{ secrets.FB_URL }}
+            FB_USERNAME: ${{ secrets.FB_USERNAME }}
+            FB_PASSWORD: ${{ secrets.FB_PASSWORD }}
+            FB_TOKEN: ${{ secrets.FB_TOKEN }}
+            FB_SOURCE: ${{ vars.FB_SOURCE || secrets.FB_SOURCE }}
+            VER: ${{ steps.prep.outputs.version }}
+            TAG: ${{ steps.prep.outputs.tag }}
+            NOTICE: ${{ inputs.release_notice }}
+            REPO: ${{ github.repository }}
+          shell: python
+          run: |
+            import json
+            import os
+            import urllib.error
+            import urllib.parse
+            import urllib.request
 
-          # 3. Decode release keystore from secrets (or generate ephemeral test keystore for non-release CI builds)
-          $keystorePath = Join-Path $PWD 'signing\seer2-release.p12'
-          if ($env:KEYSTORE_B64 -and $env:KEYSTORE_PASS) {
-              [IO.File]::WriteAllBytes($keystorePath, [Convert]::FromBase64String(($env:KEYSTORE_B64 -replace '\s+', '')))
-              $pass = $env:KEYSTORE_PASS
-              $alias = if ($env:KEYSTORE_ALIAS) { $env:KEYSTORE_ALIAS } else { 'seer2-release' }
-          } elseif ($shouldRelease) {
-              throw 'Missing ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD secret for release build.'
-          } else {
-              Write-Warning 'Signing secrets not configured; generating ephemeral test keystore for non-release CI build.'
-              $pass = 'ci-ephemeral-pass'
-              $alias = 'ci-test'
-              & "$jdk\bin\keytool.exe" -genkeypair -storetype PKCS12 -keystore $keystorePath `
-                  -storepass $pass -keypass $pass -alias $alias -keyalg RSA -keysize 2048 `
-                  -sigalg SHA256withRSA -validity 30 -dname 'CN=Seer2 CI, O=Seer2, C=CN'
-              if ($LASTEXITCODE -ne 0) { throw 'Failed to generate ephemeral CI keystore.' }
-          }
+            base = os.environ["FB_URL"].strip().rstrip("/")
+            if not base:
+                raise SystemExit(0)
+            token = os.environ.get("FB_TOKEN", "").strip()
+            ver = os.environ["VER"].strip()
+            tag = os.environ["TAG"].strip()
+            repo = os.environ["REPO"].strip()
+            notice = os.environ.get("NOTICE", "").strip() or f"约瑟传说 Android {tag} 已发布。\n本次更新可选，当前版本仍可继续使用。"
+            download_url = f"https://github.com/{repo}/releases/tag/{tag}"
 
-          $signing = @"
-          @{
-              StoreType = 'pkcs12'
-              Keystore  = 'signing\seer2-release.p12'
-              Alias     = '$($alias.Replace("'", "''"))'
-              StorePass = '$($pass.Replace("'", "''"))'
-          }
-          "@
-          [IO.File]::WriteAllText((Join-Path $PWD 'signing.local.psd1'), $signing + "`n", [Text.UTF8Encoding]::new($false))
+            def request(method, url, headers=None, data=None):
+                req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    return resp.status, resp.read()
 
-      - name: Build CPU and GPU ARM64 APKs
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+            if not token:
+                username = urllib.parse.quote(os.environ["FB_USERNAME"].strip(), safe="")
+                password = urllib.parse.quote(os.environ["FB_PASSWORD"].strip(), safe="")
+                _, body = request("POST", f"{base}/api/auth/login?username={username}", headers={"X-Password": password}, data=b"")
+                token = body.decode("utf-8").strip().strip('"')
 
-      - name: Verify APKs and generate checksums
-        shell: pwsh
-        env:
-          VER: ${{ steps.prep.outputs.version }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
-          $apksigner = Get-ChildItem "$androidSdk\build-tools" -Recurse -Filter 'apksigner.bat' | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-          if (-not $apksigner) { throw 'apksigner.bat not found in Android build-tools.' }
-          $apks = [ordered]@{ cpu = 'Seer2AndroidApp.apk'; gpu = 'Seer2AndroidApp-GPU.apk' }
-          foreach ($mode in $apks.Keys) {
-              $releaseName = "Seer2-v$($env:VER)-arm64-$mode.apk"
-              $releaseApk = Join-Path $PWD "out\$releaseName"
-              Copy-Item -LiteralPath "out\$($apks[$mode])" -Destination $releaseApk -Force
-              & $apksigner verify --print-certs $releaseApk
-              if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed: $releaseName" }
-              $hash = (Get-FileHash -LiteralPath $releaseApk -Algorithm SHA256).Hash.ToLower()
-              "$hash  $releaseName" | Out-File -FilePath "$releaseApk.sha256" -Encoding ascii
-              Write-Host "Release APK: $releaseName (SHA-256: $hash)"
-          }
+            auth_headers = {"Authorization": f"Bearer {token}"}
+            source = os.environ.get("FB_SOURCE", "").strip()
+            if not source:
+                for query in ("username=self", "id=self"):
+                    try:
+                        _, body = request("GET", f"{base}/api/users?{query}", headers=auth_headers)
+                        user_data = json.loads(body.decode("utf-8"))
+                        source = (user_data.get("scopes") or [{}])[0].get("name", "")
+                        if source:
+                            break
+                    except urllib.error.HTTPError as err:
+                        if err.code != 400:
+                            raise
 
-      - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Seer2-Android-v${{ steps.prep.outputs.version }}
-          path: |
-            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk
-            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk.sha256
+            payload = json.dumps(
+                {"latestVersion": ver, "notice": notice, "downloadUrl": download_url},
+                ensure_ascii=False,
+                indent=2,
+            ).encode("utf-8")
+            upload_query = urllib.parse.urlencode({"source": source, "path": "/config/android-release.json", "override": "true"})
+            status, _ = request(
+                "POST",
+                f"{base}/api/resources?{upload_query}",
+                headers={**auth_headers, "Content-Type": "application/json; charset=utf-8"},
+                data=payload,
+            )
+            print(f"Updated /config/android-release.json (HTTP {status}) -> {ver}")
 
-      - name: Publish GitHub Release
-        if: steps.prep.outputs.should_release == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.prep.outputs.tag }}
-          name: 约瑟传说 Android ${{ steps.prep.outputs.tag }}
-          generate_release_notes: true
-          files: |
-            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk
-            out/Seer2-v${{ steps.prep.outputs.version }}-arm64-*.apk.sha256
-
-      - name: Update android-release.json on resource server (optional)
-        if: steps.prep.outputs.should_release == 'true'
-        env:
-          FB_URL: ${{ secrets.FB_URL }}
-          FB_USERNAME: ${{ secrets.FB_USERNAME }}
-          FB_PASSWORD: ${{ secrets.FB_PASSWORD }}
-          FB_TOKEN: ${{ secrets.FB_TOKEN }}
-          FB_SOURCE: ${{ vars.FB_SOURCE || secrets.FB_SOURCE }}
-          VER: ${{ steps.prep.outputs.version }}
-          TAG: ${{ steps.prep.outputs.tag }}
-          NOTICE: ${{ inputs.release_notice }}
-          REPO: ${{ github.repository }}
-        shell: python
-        run: |
-          import json
-          import os
-          import urllib.error
-          import urllib.parse
-          import urllib.request
-
-          base = os.environ["FB_URL"].strip().rstrip("/")
-          if not base:
-              raise SystemExit(0)
-          token = os.environ.get("FB_TOKEN", "").strip()
-          ver = os.environ["VER"].strip()
-          tag = os.environ["TAG"].strip()
-          repo = os.environ["REPO"].strip()
-          notice = os.environ.get("NOTICE", "").strip() or f"约瑟传说 Android {tag} 已发布。\n本次更新可选，当前版本仍可继续使用。"
-          download_url = f"https://github.com/{repo}/releases/tag/{tag}"
-
-          def request(method, url, headers=None, data=None):
-              req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-              with urllib.request.urlopen(req, timeout=60) as resp:
-                  return resp.status, resp.read()
-
-          if not token:
-              username = urllib.parse.quote(os.environ["FB_USERNAME"].strip(), safe="")
-              password = urllib.parse.quote(os.environ["FB_PASSWORD"].strip(), safe="")
-              _, body = request("POST", f"{base}/api/auth/login?username={username}", headers={"X-Password": password}, data=b"")
-              token = body.decode("utf-8").strip().strip('"')
-
-          auth_headers = {"Authorization": f"Bearer {token}"}
-          source = os.environ.get("FB_SOURCE", "").strip()
-          if not source:
-              for query in ("username=self", "id=self"):
-                  try:
-                      _, body = request("GET", f"{base}/api/users?{query}", headers=auth_headers)
-                      user_data = json.loads(body.decode("utf-8"))
-                      source = (user_data.get("scopes") or [{}])[0].get("name", "")
-                      if source:
-                          break
-                  except urllib.error.HTTPError as err:
-                      if err.code != 400:
-                          raise
-
-          payload = json.dumps(
-              {"latestVersion": ver, "notice": notice, "downloadUrl": download_url},
-              ensure_ascii=False,
-              indent=2,
-          ).encode("utf-8")
-          upload_query = urllib.parse.urlencode({"source": source, "path": "/config/android-release.json", "override": "true"})
-          status, _ = request(
-              "POST",
-              f"{base}/api/resources?{upload_query}",
-              headers={**auth_headers, "Content-Type": "application/json; charset=utf-8"},
-              data=payload,
-          )
-          print(f"Updated /config/android-release.json (HTTP {status}) -> {ver}")
-
-      - name: Cleanup temporary signing files
-        if: always()
-        shell: pwsh
-        run: |
-          Remove-Item -LiteralPath 'signing\seer2-release.p12', 'signing.local.psd1', 'toolchain.local.psd1' -Force -ErrorAction SilentlyContinue
+      -   name: Cleanup temporary signing files
+          if: always()
+          shell: pwsh
+          run: |
+            Remove-Item -LiteralPath 'signing\seer2-release.p12', 'signing.local.psd1', 'toolchain.local.psd1' -Force -ErrorAction SilentlyContinue
